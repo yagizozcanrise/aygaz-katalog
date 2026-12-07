@@ -31,7 +31,7 @@ install)
     <array>
         <string>/bin/sh</string>
         <string>-c</string>
-        <string>cd "\$0" &amp;&amp; echo "--- \$(date)" &amp;&amp; git pull -q &amp;&amp; ./publish.sh</string>
+        <string>cd "\$0" &amp;&amp; echo "--- \$(date)" &amp;&amp; ./publish.sh</string>
         <string>$home</string>
     </array>
     <key>EnvironmentVariables</key>

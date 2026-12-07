@@ -29,6 +29,7 @@ import os
 import re
 import sys
 import time
+import urllib.error
 import urllib.request
 
 BASE = "https://www.aygaz.com.tr"
@@ -68,12 +69,30 @@ def now() -> str:
     return datetime.now(ISTANBUL).isoformat(timespec="seconds")
 
 
+MAX_PAGE_BYTES = 20 * 1024 * 1024
+MAX_DECOMPRESSED_BYTES = 30 * 1024 * 1024
+
+
+class _NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        raise urllib.error.HTTPError(req.full_url, code, f"Redirect blocked ({code})", headers, fp)
+
+
+_OPENER = urllib.request.build_opener(_NoRedirect)
+
+
 def read_page(path: str, timeout: float = 90) -> str:
     request = urllib.request.Request(BASE + path, headers=HEADERS)
-    with urllib.request.urlopen(request, timeout=timeout) as response:
-        body = response.read()
+    with _OPENER.open(request, timeout=timeout) as response:
+        body = response.read(MAX_PAGE_BYTES + 1)
+        if len(body) > MAX_PAGE_BYTES:
+            raise ValueError(f"{path}: response exceeded {MAX_PAGE_BYTES} bytes")
         if response.headers.get("Content-Encoding") == "gzip":
-            body = gzip.decompress(body)
+            import io
+            with gzip.GzipFile(fileobj=io.BytesIO(body)) as gz:
+                body = gz.read(MAX_DECOMPRESSED_BYTES + 1)
+            if len(body) > MAX_DECOMPRESSED_BYTES:
+                raise ValueError(f"{path}: decompressed body exceeded {MAX_DECOMPRESSED_BYTES} bytes")
     return body.decode("utf-8")
 
 

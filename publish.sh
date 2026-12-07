@@ -5,7 +5,7 @@ set -eu
 cd "$(dirname "$0")"
 what="${1:-all}"
 repo="https://yagizozcanrise@github.com/yagizozcanrise/aygaz-katalog.git"
-helper='!f() { test "$1" = get && echo username=yagizozcanrise && echo password=$(gh auth token --user yagizozcanrise); }; f'
+helper='!f() { test "$1" = get && printf "username=yagizozcanrise\npassword=%s\n" "$(gh auth token --user yagizozcanrise)"; }; f'
 work="$(mktemp -d)"
 trap 'rm -rf "$work"' EXIT
 
